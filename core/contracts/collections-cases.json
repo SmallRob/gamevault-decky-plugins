@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "note": "分类夹解析的**跨端契约向量**：Rust(core) 与 TypeScript(Decky) 两套实现必须对每个用例给出相同结果。改动解析口径必须同时改本文件与两套实现。",
+  "cases": [
+    {
+      "name": "基础：前缀过滤 / is_deleted / added-removed / 去重去 0 / 空夹跳过 / 坏 value 跳过",
+      "raw": "[[\"user-collections.uc-1\",{\"timestamp\":200,\"value\":\"{\\\"id\\\":\\\"uc-1\\\",\\\"name\\\":\\\"精选\\\",\\\"added\\\":[10,20,\\\"20\\\",0,\\\"x\\\",30],\\\"removed\\\":[20]}\"}],[\"user-collections.favorite\",{\"timestamp\":300,\"value\":\"{\\\"id\\\":\\\"favorite\\\",\\\"name\\\":\\\"最爱\\\",\\\"added\\\":[1]}\"}],[\"user-collections.from-tag-1\",{\"timestamp\":100,\"value\":\"{\\\"id\\\":\\\"from-tag-1\\\",\\\"name\\\":\\\"标签夹\\\",\\\"added\\\":[42],\\\"filterSpec\\\":{\\\"nTags\\\":1}}\"}],[\"user-collections.uc-dead\",{\"timestamp\":999,\"is_deleted\":true,\"value\":\"{\\\"id\\\":\\\"uc-dead\\\",\\\"name\\\":\\\"已删\\\",\\\"added\\\":[1]}\"}],[\"user-collections.uc-empty\",{\"timestamp\":50,\"value\":\"{\\\"id\\\":\\\"uc-empty\\\",\\\"name\\\":\\\"空夹\\\",\\\"added\\\":[],\\\"removed\\\":[20]}\"}],[\"user-collections.uc-bad\",{\"timestamp\":60,\"value\":\"{not json\"}],[\"other-key\",{\"timestamp\":1,\"value\":\"{}\"}],[\"user-collections.uc-noid\",{\"timestamp\":10,\"value\":\"{\\\"name\\\":\\\"无 id\\\",\\\"added\\\":[7]}\"}]]",
+      "expect": [
+        {
+          "id": "favorite",
+          "name": "最爱",
+          "native": true,
+          "dynamic": false,
+          "appids": [
+            1
+          ],
+          "removed": 0,
+          "updatedAt": 300
+        },
+        {
+          "id": "uc-1",
+          "name": "精选",
+          "native": false,
+          "dynamic": false,
+          "appids": [
+            10,
+            30
+          ],
+          "removed": 1,
+          "updatedAt": 200
+        },
+        {
+          "id": "from-tag-1",
+          "name": "标签夹",
+          "native": true,
+          "dynamic": true,
+          "appids": [
+            42
+          ],
+          "removed": 0,
+          "updatedAt": 100
+        },
+        {
+          "id": "uc-noid",
+          "name": "无 id",
+          "native": false,
+          "dynamic": false,
+          "appids": [
+            7
+          ],
+          "removed": 0,
+          "updatedAt": 10
+        }
+      ]
+    },
+    {
+      "name": "removed 键按原始字符串形态匹配：\"007\" 不等于 7，两边都在时 007 保留",
+      "raw": "[[\"user-collections.uc-2\",{\"timestamp\":10,\"value\":\"{\\\"id\\\":\\\"uc-2\\\",\\\"name\\\":\\\"形态\\\",\\\"added\\\":[\\\"007\\\",7],\\\"removed\\\":[7]}\"}]]",
+      "expect": [
+        {
+          "id": "uc-2",
+          "name": "形态",
+          "native": false,
+          "dynamic": false,
+          "appids": [
+            7
+          ],
+          "removed": 1,
+          "updatedAt": 10
+        }
+      ]
+    },
+    {
+      "name": "id 缺失 → 回退 key 后缀；name 缺失 → 回退 id",
+      "raw": "[[\"user-collections.uc-3\",{\"timestamp\":5,\"value\":\"{\\\"added\\\":[3]}\"}]]",
+      "expect": [
+        {
+          "id": "uc-3",
+          "name": "uc-3",
+          "native": false,
+          "dynamic": false,
+          "appids": [
+            3
+          ],
+          "removed": 0,
+          "updatedAt": 5
+        }
+      ]
+    },
+    {
+      "name": "非 user-collections 前缀 / 非数组 / 长度不足 / value 非字符串 → 全跳过",
+      "raw": "[[\"user-tags-1\",{\"timestamp\":9,\"value\":\"{\\\"id\\\":\\\"a\\\",\\\"added\\\":[1]}\"}],[\"user-collections.short\",[1]],[\"user-collections.obj\",{\"timestamp\":8,\"value\":{\"id\":\"b\",\"added\":[2]}}],\"not-a-pair\"]",
+      "expect": []
+    },
+    {
+      "name": "空数组 / 非法 JSON → 空结果（不抛异常）",
+      "raw": "[]",
+      "expect": []
+    },
+    {
+      "name": "added 全被 removed 抵消 → 空夹跳过",
+      "raw": "[[\"user-collections.uc-4\",{\"timestamp\":7,\"value\":\"{\\\"id\\\":\\\"uc-4\\\",\\\"name\\\":\\\"抵消\\\",\\\"added\\\":[1,2],\\\"removed\\\":[1,2]}\"}]]",
+      "expect": []
+    }
+  ]
+}

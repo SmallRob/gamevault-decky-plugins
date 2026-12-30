@@ -1,0 +1,11 @@
+{
+  "name": "GameVault Deck",
+  "author": "SmallRob",
+  "flags": [],
+  "api_version": 1,
+  "publish": {
+    "tags": ["library", "steam", "utility"],
+    "description": "游戏珍藏馆 Decky 轻量移植：游戏模式 QAM 海报墙 + 游戏详情（时长 / 成就进度 / 商店价格 / 在线趋势 / 启动停止）。数据只读本机，不登录、不上传。",
+    "image": ""
+  }
+}
